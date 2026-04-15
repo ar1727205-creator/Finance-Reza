@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Finance Cloud</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<!-- Chart -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    background:#0f172a;
+    color:white;
+    font-family:sans-serif;
+    padding:20px;
+}
+input,button {
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+}
+button { background:#22c55e; }
+</style>
+</head>
+
+<body>
+
+<h2>💰 Finance Cloud</h2>
+
+<input id="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+
+<input id="desc" placeholder="Deskripsi">
+<input id="amount" type="number" placeholder="Jumlah">
+<button onclick="addData()">Tambah</button>
+
+<canvas id="chart"></canvas>
+
+<script>
+const firebaseConfig = {
+  apiKey: "ISI_API_KEY_KAMU",
+  authDomain: "ISI_AUTH_DOMAIN",
+  projectId: "ISI_PROJECT_ID",
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let chart = new Chart(document.getElementById('chart'), {
+    type:'bar',
+    data:{labels:[], datasets:[{label:'Keuangan', data:[]}]}
+});
+
+function login(){
+    const email = document.getElementById("email").value;
+    const pass = document.getElementById("password").value;
+
+    auth.signInWithEmailAndPassword(email,pass)
+    .catch(()=>auth.createUserWithEmailAndPassword(email,pass));
+}
+
+function addData(){
+    const user = auth.currentUser;
+    if(!user) return alert("Login dulu!");
+
+    db.collection("finance").add({
+        uid:user.uid,
+        desc:desc.value,
+        amount:parseInt(amount.value)
+    });
+}
+
+auth.onAuthStateChanged(user=>{
+    if(user){
+        db.collection("finance").where("uid","==",user.uid)
+        .onSnapshot(snapshot=>{
+            let labels=[], data=[];
+            snapshot.forEach(doc=>{
+                let d=doc.data();
+                labels.push(d.desc);
+                data.push(d.amount);
+            });
+            chart.data.labels=labels;
+            chart.data.datasets[0].data=data;
+            chart.update();
+        });
+    }
+});
+</script>
+
+</body>
+</html>
