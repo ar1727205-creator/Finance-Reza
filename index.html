@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
 <meta charset="UTF-8">
-<title>Finance Cloud</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finance Pro Max</title>
 
 <!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -14,56 +15,128 @@
 
 <style>
 body {
-    background:#0f172a;
-    color:white;
+    margin:0;
     font-family:sans-serif;
+    background:#020617;
+    color:white;
     padding:20px;
 }
-input,button {
+.card {
+    background:#1e293b;
+    padding:15px;
+    border-radius:12px;
+    margin-top:15px;
+}
+input,select {
     width:100%;
     padding:10px;
-    margin-top:10px;
+    margin-top:5px;
+    border-radius:8px;
+    border:none;
 }
-button { background:#22c55e; }
+button {
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    border:none;
+    border-radius:8px;
+    background:#22c55e;
+    font-weight:bold;
+}
+.balance {
+    font-size:24px;
+    font-weight:bold;
+}
+.progress {
+    height:10px;
+    background:#334155;
+    border-radius:10px;
+}
+.progress-bar {
+    height:10px;
+    background:#22c55e;
+}
 </style>
 </head>
 
 <body>
 
-<h2>💰 Finance Cloud</h2>
+<h2>💰 Finance Pro Max</h2>
 
+<div class="card">
+Saldo:
+<div class="balance" id="balance">Rp 0</div>
+</div>
+
+<div class="card">
+<h3>Login</h3>
 <input id="email" placeholder="Email">
 <input id="password" type="password" placeholder="Password">
-<button onclick="login()">Login</button>
+<button onclick="login()">Login / Register</button>
+</div>
 
+<div class="card">
+<h3>Tambah Transaksi</h3>
 <input id="desc" placeholder="Deskripsi">
 <input id="amount" type="number" placeholder="Jumlah">
+<select id="type">
+<option value="income">Pemasukan</option>
+<option value="expense">Pengeluaran</option>
+</select>
+<select id="category">
+<option>Makan</option>
+<option>Bensin</option>
+<option>Hiburan</option>
+<option>Lainnya</option>
+</select>
 <button onclick="addData()">Tambah</button>
+</div>
 
+<div class="card">
+<h3>Target Tabungan 🎯</h3>
+<input id="target" type="number" placeholder="Target (Rp)">
+<input id="saving" type="number" placeholder="Tambah Tabungan">
+<button onclick="updateSaving()">Update</button>
+<div class="progress">
+<div class="progress-bar" id="progressBar"></div>
+</div>
+<div id="savingText"></div>
+</div>
+
+<div class="card">
 <canvas id="chart"></canvas>
+</div>
+
+<div class="card">
+<h3>Insight 🤖</h3>
+<div id="insight"></div>
+</div>
 
 <script>
 const firebaseConfig = {
-  apiKey: "ISI_API_KEY_KAMU",
-  authDomain: "ISI_AUTH_DOMAIN",
-  projectId: "ISI_PROJECT_ID",
+  apiKey: "AIzaSyB2KjnY0cq5_Yfmp9FDXG7jmYC37UvoaTo",
+  authDomain: "finance-reza.firebaseapp.com",
+  projectId: "finance-reza",
+  storageBucket: "finance-reza.firebasestorage.app",
+  messagingSenderId: "427244743596",
+  appId: "1:427244743596:web:e6ccf54a5b1f9d6902e809",
+  measurementId: "G-815P2GPT12"
 };
 
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.firestore();
 
+let saving = 0, target = 0;
+
 let chart = new Chart(document.getElementById('chart'), {
-    type:'bar',
-    data:{labels:[], datasets:[{label:'Keuangan', data:[]}]}
+    type:'pie',
+    data:{labels:[], datasets:[{data:[]}]}
 });
 
 function login(){
-    const email = document.getElementById("email").value;
-    const pass = document.getElementById("password").value;
-
-    auth.signInWithEmailAndPassword(email,pass)
-    .catch(()=>auth.createUserWithEmailAndPassword(email,pass));
+    auth.signInWithEmailAndPassword(email.value,password.value)
+    .catch(()=>auth.createUserWithEmailAndPassword(email.value,password.value));
 }
 
 function addData(){
@@ -73,7 +146,9 @@ function addData(){
     db.collection("finance").add({
         uid:user.uid,
         desc:desc.value,
-        amount:parseInt(amount.value)
+        amount:parseInt(amount.value),
+        type:type.value,
+        category:category.value
     });
 }
 
@@ -81,18 +156,49 @@ auth.onAuthStateChanged(user=>{
     if(user){
         db.collection("finance").where("uid","==",user.uid)
         .onSnapshot(snapshot=>{
-            let labels=[], data=[];
+            let income=0, expense=0, categoryData={};
+
             snapshot.forEach(doc=>{
                 let d=doc.data();
-                labels.push(d.desc);
-                data.push(d.amount);
+                if(d.type==="income") income+=d.amount;
+                else {
+                    expense+=d.amount;
+                    categoryData[d.category]=(categoryData[d.category]||0)+d.amount;
+                }
             });
-            chart.data.labels=labels;
-            chart.data.datasets[0].data=data;
+
+            document.getElementById("balance").innerText="Rp "+(income-expense);
+
+            chart.data.labels=Object.keys(categoryData);
+            chart.data.datasets[0].data=Object.values(categoryData);
             chart.update();
+
+            generateInsight(income,expense,categoryData);
         });
     }
 });
+
+function updateSaving(){
+    saving += parseInt(document.getElementById("saving").value)||0;
+    target = parseInt(document.getElementById("target").value)||target;
+
+    let percent = target ? (saving/target)*100 : 0;
+    document.getElementById("progressBar").style.width = percent+"%";
+    document.getElementById("savingText").innerText =
+    `Rp ${saving} / Rp ${target}`;
+}
+
+function generateInsight(income,expense,data){
+    let msg="";
+
+    if(expense>income) msg="⚠️ Pengeluaran lebih besar dari pemasukan!";
+    else msg="👍 Keuangan aman";
+
+    let maxCat=Object.keys(data).reduce((a,b)=>data[a]>data[b]?a:b,null);
+    if(maxCat) msg+="<br>Paling boros: "+maxCat;
+
+    document.getElementById("insight").innerHTML=msg;
+}
 </script>
 
 </body>
