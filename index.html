@@ -34,6 +34,10 @@ input,select {
     border-radius:8px;
     border:none;
 }
+
+button {
+    color: white;
+}
 button {
     width:100%;
     padding:12px;
@@ -133,24 +137,39 @@ let chart = new Chart(document.getElementById('chart'), {
     type:'pie',
     data:{labels:[], datasets:[{data:[]}]}
 });
-
+    
 function login(){
-    auth.signInWithEmailAndPassword(email.value,password.value)
-    .catch(()=>auth.createUserWithEmailAndPassword(email.value,password.value));
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    if(!email || !password) return alert("Isi email & password!");
+
+    auth.signInWithEmailAndPassword(email,password)
+    .catch(()=>auth.createUserWithEmailAndPassword(email,password));
 }
 
 function addData(){
     const user = auth.currentUser;
     if(!user) return alert("Login dulu!");
 
+    const desc = document.getElementById("desc").value;
+    const amount = document.getElementById("amount").value;
+    const type = document.getElementById("type").value;
+    const category = document.getElementById("category").value;
+
+    if(!desc || !amount) return alert("Isi dulu semua!");
+
     db.collection("finance").add({
         uid:user.uid,
-        desc:desc.value,
-        amount:parseInt(amount.value),
-        type:type.value,
-        category:category.value
+        desc:desc,
+        amount:parseInt(amount),
+        type:type,
+        category:category
     });
+
+    alert("Transaksi berhasil ditambahkan!");
 }
+
 
 auth.onAuthStateChanged(user=>{
     if(user){
